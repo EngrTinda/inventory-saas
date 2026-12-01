@@ -1,0 +1,42 @@
+
+name: Go CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: services/api/go.mod
+          cache-dependency-path: services/api/go.sum
+
+      - name: Check formatting
+        working-directory: services/api
+        run: |
+          test -z "$(gofmt -l .)"
+
+      - name: Download dependencies
+        working-directory: services/api
+        run: go mod download
+
+      - name: Run static analysis
+        working-directory: services/api
+        run: go vet ./...
+
+      - name: Run tests
+        working-directory: services/api
+        run: go test -race -cover ./...
